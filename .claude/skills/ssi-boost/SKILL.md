@@ -10,8 +10,8 @@ Run all 4 phases in order. Respect every cap. Report a summary table at the end.
 ## Hard rules
 - Comment text is EXACTLY: `will test this !!`
 - Caps per run: 8 comments, 8 reactions, 15 profile views, 10 messages.
-- Before commenting on any post: `python3 /home/sliosb2000/Linkedin_tools/ssi_engagement_log.py check <post_url>` — skip if SEEN.
-- After each successful comment: `python3 /home/sliosb2000/Linkedin_tools/ssi_engagement_log.py add <post_url> <YYYY-MM-DD> "<author>"`.
+- Before commenting on any post: `python3 /home/sliosb2000/Linkedin_tools/ssi_engagement_log.py check <post_url>` — skip if SEEN. Use the post's CANONICAL page URL (the `linkedin.com/posts/...` slug form shown in the browser address bar after navigation), not the feed activity URL.
+- After each successful comment: `python3 /home/sliosb2000/Linkedin_tools/ssi_engagement_log.py add <post_url> <YYYY-MM-DD> "<author>"` — use that SAME canonical post-page URL used for the check above.
 - If any Playwright step shows a login page, self-heal once: Read /home/sliosb2000/.linkedin-mcp/cookies.json,
   inject via mcp__playwright__browser_run_code_unsafe with
   `await page.context().addCookies([...])` (keep only name, value, domain, path, secure, httpOnly fields),
@@ -34,7 +34,11 @@ data pipeline, dbt, airflow, computer vision, NLP
 3. If fewer than 4 qualify, top up from company posts: mcp__linkedin__get_company_posts
    for databricks, then anthropic, until you have up to 8.
 4. For each post (dedup-check first):
-   a. browser_navigate to the post URL; browser_snapshot to confirm the post rendered.
+   a. browser_navigate to the post URL; browser_snapshot to confirm the post rendered. Read the
+      resulting CANONICAL post-page URL from the browser (the `linkedin.com/posts/...` slug form,
+      not the feed activity URL you started with) — this canonical URL is what you'll use for the
+      dedup check (run it now, before liking/commenting) and for the post-comment log `add`, so
+      both use the exact same URL.
    b. Click the Like button (browser_find "React Like" / "Like" button, then browser_click).
    c. Click the Comment button; browser_type the exact text `will test this !!` into the
       comment box ("Add a comment…"); click the comment submit button ("Comment"/"Post").
