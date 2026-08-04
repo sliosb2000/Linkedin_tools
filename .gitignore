@@ -1,1 +1,13 @@
 ssi_cron.log
+
+# secrets
+.env
+
+# browser session logs / profile
+.playwright-mcp/
+
+# separate git repo, not a submodule
+hiring-agent/
+
+# resumes — third-party personal data
+CV/
