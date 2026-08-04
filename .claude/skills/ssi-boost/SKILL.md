@@ -17,6 +17,10 @@ Run all 4 phases in order. Respect every cap. Report a summary table at the end.
   `await page.context().addCookies([...])` (keep only name, value, domain, path, secure, httpOnly fields),
   re-navigate to the feed. If STILL on a login page, STOP and tell the user the session expired.
   Never write cookie values into any report, log, or file.
+- Phase 5 (content sourcing) is OPTIONAL and OFF BY DEFAULT — never run it on a plain `/ssi-boost`,
+  only when the user explicitly asks for content/post ideas. Within Phase 5, NEVER publish a post
+  (step 6) without the user first explicitly naming which draft and which final caption to
+  publish. Drafting captions is fine unprompted once Phase 5 has been triggered; publishing is not.
 
 ## Keyword filter (a post qualifies if its text matches ≥1, case-insensitive)
 machine learning, deep learning, data science, data scientist, MLOps, ML ops,
@@ -63,3 +67,54 @@ data pipeline, dbt, airflow, computer vision, NLP
 ## Phase 4 — Report
 Print: comments posted (with post authors), reactions, profiles viewed, messages sent,
 posts skipped as SEEN, and `ssi_engagement_log.py stats` output.
+
+## Phase 5 — Content sourcing (optional, off by default)
+Only run this phase if the user explicitly asks for post ideas / content sourcing / repost
+drafts (e.g. "find me posts to share", "give me content ideas"). Skip it on a plain `/ssi-boost`.
+
+1. From the same feed pull used in Phase 1 (or a fresh `get_feed` if Phase 1 already
+   consumed the batch), collect up to 5 posts that:
+   - Match the keyword filter above (so they're on-topic for Benjamin's DS/AI/GenAI niche), AND
+   - Have an attached image/graphic (skip text-only posts — the point is to repost the original image), AND
+   - Are NOT already in ssi_engagement_log.py (check each candidate URL) and are not posts
+     Benjamin authored himself.
+2. For each of the 5, browser_navigate to confirm the canonical post URL and that an image is
+   present; do not like/comment/log these — sourcing is read-only and separate from Phase 1's cap.
+3. List the 5 canonical post URLs for Benjamin to open and review the original image/post itself.
+4. Draft one repost caption per post (5 total). Tone and constraints:
+   - Written as Benjamin reacting to someone else's work — never imply he built, ran, or
+     authored the research/tool/model. Lead with "reactor" language: "Just came across...",
+     "This caught my eye...", "Interesting approach to...", "Hadn't considered this angle on...".
+   - Convey genuine curiosity/enthusiasm about the technology or idea, not a dry summary —
+     write like someone excited to have found it, in 2-4 sentences.
+   - Do not fabricate credentials, results, or claims not present in the original post.
+   - No hashtag stuffing; 0-3 relevant hashtags max, only if they fit naturally.
+   - Do not use the `will test this !!` comment text here — this is caption drafting, not
+     the engagement comment.
+5. Present as a numbered list: post URL → one-line description of what it's about → the
+   drafted caption. Wait here for Benjamin's response — he may accept a caption as-is, edit
+   the wording, or pick a different one of the 5 to run with. Do not proceed to step 6 until
+   he confirms which post (and which final caption text) to publish.
+6. Publish the chosen post, using the original image and the confirmed caption:
+   a. browser_navigate to the chosen post's canonical URL. Grab the full-size attachment
+      (not a profile/reaction thumbnail) via mcp__playwright__browser_run_code_unsafe:
+      `page.locator('img[alt="View image"]').first()` (or the equivalent element for the
+      post's actual media, e.g. a video element if it's a video attachment) → `getAttribute('src')`.
+   b. Download that URL with `curl -sL "<src>" -o <path>` into
+      `/home/sliosb2000/Linkedin_tools/.playwright-mcp/uploads/<slug>.jpg` — the upload tool only
+      accepts paths under the project directory / `.playwright-mcp`, so download straight there
+      (or copy in) rather than to the scratchpad.
+   c. browser_navigate to https://www.linkedin.com/feed/; dismiss any promo dialog first
+      (`browser_find` "Dismiss" and click it if present, it otherwise blocks every other click).
+   d. Click "Start a post", then "Add media", then use mcp__playwright__browser_file_upload with
+      the downloaded file's absolute path.
+   e. Click "Next" inside the compose dialog (there may be two "Next" matches on the page —
+      target the one inside `role=dialog`).
+   f. browser_type the confirmed caption into `role=textbox[name="Text editor for creating content"]`.
+   g. browser_snapshot to confirm both the caption text and the image preview are correct in the
+      dialog before publishing — this is a public, hard-to-reverse action, so verify first.
+   h. Click "Post". browser_find the caption's opening words afterward to confirm it now appears
+      live in the feed under Benjamin's name.
+   i. Delete the temp file from `.playwright-mcp/uploads/` once confirmed live.
+   This phase does not touch ssi_engagement_log.py — sourcing/reposting is tracked separately
+   from the Phase 1 engagement cap and dedup log.
